@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { atPosition, continueGame, loadGames, loadPosition, playUci, scoreText, terminalScore, uci, whiteScore } from '../src/chess-state.mjs'
 import { followLine } from '../src/game-tree.mjs'
 import { classifications, summarizeReview } from '../src/game-review.mjs'
 import { captureSquare, engineLine, explainMove, reactionLine } from '../src/shackfish-coach.mjs'
 import adapter from '../desktop/uci.cjs'
+import { stockfishPath } from '../desktop/engine-files.cjs'
 
 const { parseInfo, Stockfish, validateRequest } = adapter
 
@@ -131,9 +132,9 @@ test('parses exact ranked evaluations, skips bounds and rejects command injectio
   assert.throws(() => validateRequest({ id: 3, fen: 'invalid\nquit', moves: [] }), /Invalid analysis position/)
 })
 
-const executable = fileURLToPath(new URL('../engine/stockfish.exe', import.meta.url))
+const executable = stockfishPath(join(import.meta.dirname, '..'))
 test('bundled Stockfish returns lines for the latest requested position', {
-  timeout: 20000, skip: process.platform !== 'win32' || !existsSync(executable),
+  timeout: 20000, skip: !existsSync(executable),
 }, async () => {
   const events = []
   let adapter
