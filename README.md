@@ -1,10 +1,18 @@
 # ShackFish
 
-ShackFish is a Windows desktop app for reviewing chess games, practicing mistakes, and comparing UCI engines. It uses the official Stockfish engine for local analysis and adds a board-side mascot that explains the moves worth revisiting.
+ShackFish is a desktop app for macOS (Apple silicon and Intel) and 64-bit Windows. It uses the official Stockfish engine for local chess analysis, practice, and engine comparisons. A board-side mascot explains the moves worth revisiting.
 
 ![ShackFish reviewing a blunder with board arrows, mascot commentary, and a move-by-move evaluation graph](docs/images/game-review.png)
 
 *Game review catches the blunder in Fool's Mate. The green arrow shows Stockfish's recommendation from before the blunder, and the purple arrow shows Black's mating reply.*
+
+## What's new in 1.6.0
+
+- **Mac support** brings the analysis board, game reviews, and Engine Autopsy to Apple silicon and Intel Macs. Use **⌘N** for a new board and **⌘O** to import games.
+- **Automatic engine setup** downloads and verifies Stockfish 19 on first launch from source on both Windows and macOS. You can then analyze games offline.
+- **Desktop builds** use the same command on both platforms. Windows produces a setup executable and macOS produces a universal disk image.
+
+[Run from source](#run-from-source) · [Build an installer](#test-and-package)
 
 ## What you can do
 
@@ -34,27 +42,43 @@ Stockfish analysis and saved games stay on your machine. Scouting uses the sites
 
 ## Run from source
 
-Use 64-bit Windows and Node.js 24. In PowerShell, from the repository root:
+Install Node.js 24. In Terminal on a Mac or PowerShell on Windows, open the folder containing `package.json` and run
 
-```powershell
+```sh
 npm ci
+npm start
 ```
 
-Download the official Stockfish 19 Windows x86-64 universal archive specified in [engine/SOURCE.txt](engine/SOURCE.txt). Verify its SHA-256, extract the archive, and copy the engine executable to `engine/stockfish.exe`. If Electron's executable is missing after dependency installation, run `npx install-electron`.
+The first launch needs internet access for Electron and [Stockfish 19](engine/SOURCE.txt). Setup checks the archive and executable against pinned SHA-256 hashes, then reuses the local engine on later launches. It uses the system `tar` command. You can also extract the listed archive yourself and name the executable `engine/stockfish` on Mac or `engine/stockfish.exe` on Windows. If Electron is missing, run `npx install-electron`.
 
-```powershell
-npm test       # Run the chess and engine tests
-npm start      # Build the interface and launch the desktop app
-npm run dist   # Build the Windows setup executable in release/
+On Mac, use **⌘N** for a new board and **⌘O** to import PGN. Closing the window stops analysis. Click ShackFish in the Dock to reopen it or use **⌘Q** to quit. On Windows, use **Ctrl+N** and **Ctrl+O**.
+
+To compare another engine, select **Engines → Choose candidate engine**. Choose a trusted, extracted UCI command-line executable for your system and keep its libraries and network files alongside it. Mac binaries often have no extension and need execute permission. Windows uses `.exe` files.
+
+## Test and package
+
+```sh
+npm run setup:engine  # Include real Stockfish in the tests before the first launch
+npm test
+npm run dist
 ```
 
-The source checkout does not include the prebuilt installer or the Stockfish binary. To compare another engine, extract its Windows release, keep its accompanying files alongside it, and choose the executable under **Engines → Choose candidate EXE**.
+Build on the target operating system. The installer includes the engine, so users can analyze games offline without installing Node.js or Stockfish.
+
+| Build host | Output in `release/` |
+| --- | --- |
+| macOS with Xcode Command Line Tools | `ShackFish-<version>-mac-universal.dmg` for Apple silicon and Intel. Open the disk image and drag ShackFish into Applications. |
+| Windows x64 | `ShackFish-Setup-<version>.exe` |
+
+The Mac build uses an ad hoc signature for local testing. macOS may block a downloaded copy. For public distribution, use a Developer ID Application certificate, enable the hardened runtime, and notarize the app. See [electron-builder’s signing guide](https://www.electron.build/v26/docs/features/code-signing/code-signing-mac/).
+
+To build from Windows using a GitHub repository, run **Actions → Build macOS DMG → Run workflow**. The [workflow](.github/workflows/mac.yml) runs on macOS, tests Stockfish, checks both architectures and the app signature, then saves the DMG as a workflow artifact.
 
 ## Project layout
 
 - [desktop/](desktop/) hosts Electron, the UCI adapter, file dialogs, and requests to the two public game feeds.
 - [src/](src/) contains the chessboard, PGN tree, review scoring, scouting, Engine Autopsy, and mascot artwork and commentary.
 - [test/](test/) covers PGN variations, chess rules, review scoring, and UCI communication.
-- [scripts/](scripts/) contains the builder for the bundled opening lookup.
+- [scripts/](scripts/) sets up Stockfish and builds the opening lookup.
 
 See [Engine and artwork notes](PROJECT-NOTES.md) for the review heuristics, engine provenance, and third-party credits.

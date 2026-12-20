@@ -1,6 +1,6 @@
 {
   "name": "shackfish",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "description": "Offline chess analysis with Stockfish",
   "author": "ShackFish",
   "private": true,
@@ -8,9 +8,10 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
-    "start": "npm run build && electron .",
+    "setup:engine": "node scripts/setup-engine.mjs",
+    "start": "npm run setup:engine && npm run build && electron .",
     "test": "node --test",
-    "dist": "npm run build && electron-builder --win nsis --x64 --publish never"
+    "dist": "npm run setup:engine && npm run build && electron-builder --publish never"
   },
   "dependencies": {
     "chess.js": "1.4.0"
@@ -37,12 +38,24 @@
     "extraResources": [
       {
         "from": "engine",
-        "to": "engine"
+        "to": "engine",
+        "filter": ["AUTHORS", "Copying.txt", "SOURCE.txt"]
       }
     ],
     "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "extraResources": ["engine/stockfish.exe"],
       "icon": "build/icon.ico",
       "signExecutable": false
+    },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "category": "public.app-category.board-games",
+      "icon": "public/logo.png",
+      "extraResources": ["engine/stockfish"],
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "ShackFish-${version}-mac-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,

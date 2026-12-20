@@ -2,7 +2,7 @@
 
 ## Stockfish
 
-ShackFish uses the official Stockfish 19 Windows x86-64 universal engine via the Universal Chess Interface (UCI). Its analysis requests include the initial FEN and preceding moves so the engine can account for repetition. Chess rules and move validation are handled with chess.js.
+ShackFish uses the official Stockfish 19 engine for Windows x86-64 or macOS (Apple silicon and Intel) via the Universal Chess Interface (UCI). Its analysis requests include the initial FEN and preceding moves so the engine can account for repetition. Chess rules and move validation are handled with chess.js.
 
 [Engine source and archive verification](engine/SOURCE.txt) identifies the exact official binary, SHA-256, and corresponding source commit. Stockfish's [GPL notice](engine/Copying.txt) and [author list](engine/AUTHORS) are included. If you distribute a packaged build that bundles Stockfish, keep these notices with it and make the corresponding source available under Stockfish's license.
 

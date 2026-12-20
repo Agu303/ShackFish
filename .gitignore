@@ -3,6 +3,9 @@ node_modules/
 dist/
 release/
 engine/stockfish.exe
+engine/stockfish
+engine/.setup-*/
+.DS_Store
 
 # Only publish the sprites used by the app.
 /src/assets/ShackFish Reactions/*
