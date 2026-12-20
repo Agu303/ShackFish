@@ -17,6 +17,7 @@ const pieceUrl = (color, type) => pieces[`./assets/pieces/${color}${type.toUpper
 const pieceName = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 const $ = id => document.getElementById(id)
 const engine = window.shackfish
+const isMac = engine?.platform === 'darwin'
 const files = [...'abcdefgh']
 const ranks = [...'87654321']
 const boardCells = new Map()
@@ -1050,12 +1051,21 @@ $('interface-settings').onclick = interfaceDialog
 $('board-tab').onclick = () => switchPage('board')
 $('scout-tab').onclick = () => switchPage('scout')
 $('engines-tab').onclick = () => switchPage('engines')
+if (isMac) {
+  document.querySelector('#new-game kbd').textContent = '⌘ N'
+  document.querySelector('#import-game kbd').textContent = '⌘ O'
+  engine.onMenuCommand(command => {
+    if ($('prompt').open) return
+    if (command === 'new-game') startNewBoard()
+    if (command === 'import-game') importDialog()
+  })
+}
 document.addEventListener('keydown', event => {
   if ($('prompt').open || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return
-  if (event.ctrlKey && event.key.toLowerCase() === 'o') {
+  if (!isMac && event.ctrlKey && event.key.toLowerCase() === 'o') {
     event.preventDefault()
     importDialog()
-  } else if (event.ctrlKey && event.key.toLowerCase() === 'n') {
+  } else if (!isMac && event.ctrlKey && event.key.toLowerCase() === 'n') {
     event.preventDefault()
     startNewBoard()
   } else if (!practice && page === 'board' && event.key === 'ArrowLeft' && ply > 0) goTo(ply - 1)

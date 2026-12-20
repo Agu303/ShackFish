@@ -21,10 +21,10 @@ export function setupAutopsy(root, engine, board) {
   root.innerHTML = `<div class="panel tool-hero"><img src="./logo.png" alt=""><div><h2>Engine Autopsy</h2>
   <p>Give two UCI builds the same positions and search budget. See where they choose different moves, stall, or fail to return a legal answer.</p></div></div>
   <section class="panel tool-card">
-  <div class="tool-fields"><div><label>Baseline engine</label><button class="button" id="autopsy-a">Choose baseline EXE</button>
+  <div class="tool-fields"><div><label>Baseline engine</label><button class="button" id="autopsy-a">Choose baseline engine</button>
     <button class="button" id="autopsy-reset">Use bundled Stockfish</button><p class="muted" id="autopsy-a-name">Bundled Stockfish</p></div>
-  <div><label>Candidate engine</label><button class="button" id="autopsy-b">Choose candidate EXE</button><p class="muted" id="autopsy-b-name">No engine selected</p></div></div>
-  <p class="muted">Choose executables you trust. Keep each engine with its DLLs and network files. Each search requests one thread and 64 MB hash where supported.</p>
+  <div><label>Candidate engine</label><button class="button" id="autopsy-b">Choose candidate engine</button><p class="muted" id="autopsy-b-name">No engine selected</p></div></div>
+  <p class="muted">Choose executables you trust. Keep each engine with its libraries and network files. Each search requests one thread and 64 MB hash where supported.</p>
   <div class="tool-fields"><label>Positions<select id="autopsy-source"><option value="current">Current board position</option>
     <option value="main">Sample up to 12 positions across the game</option><option value="custom">Custom FEN</option></select></label>
     <label>Time cap per position<select id="autopsy-time"><option value="250">250 ms</option><option value="1000" selected>1 second</option><option value="3000">3 seconds</option><option value="10000">10 seconds</option></select></label>
@@ -112,7 +112,7 @@ export function setupAutopsy(root, engine, board) {
         '# ShackFish Engine Autopsy', '', game.title.replace(/[\r\n]/g, ' '), '',
         `Baseline: ${nameA}${baseline ? ` (SHA-256 ${baseline.sha256})` : ''}`,
         `Candidate: ${nameB} (SHA-256 ${candidate.sha256})`,
-        `Windows · ${navigator.hardwareConcurrency} logical CPUs · ${new Date().toISOString()}`,
+        `${engine.platform === 'darwin' ? 'macOS' : 'Windows'} · ${navigator.hardwareConcurrency} logical CPUs · ${new Date().toISOString()}`,
         `Search: depth ${depth}, ${budget} ms, one line, one thread and 64 MB hash requested.`,
         'Scores shown from White’s perspective. Engine scoring scales can differ.', '',
       ]
