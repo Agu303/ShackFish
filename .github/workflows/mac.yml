@@ -1,0 +1,36 @@
+name: Build macOS DMG
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run setup:engine
+      - run: npm test
+      - run: npm run dist
+      - name: Check the app and run the packaged engine
+        run: |
+          app=release/mac-universal/ShackFish.app
+          engine="$app/Contents/Resources/engine/stockfish"
+          codesign --verify --deep --strict "$app"
+          lipo "$app/Contents/MacOS/ShackFish" -verify_arch x86_64 arm64
+          lipo "$engine" -verify_arch x86_64 arm64
+          test ! -e "$engine.exe"
+          test -f "$app/Contents/Resources/engine/Copying.txt"
+          "$engine" <<< $'uci\nisready\nquit' | grep -x readyok
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ShackFish-mac-universal
+          path: release/*.dmg
+          if-no-files-found: error
