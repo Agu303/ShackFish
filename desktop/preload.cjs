@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('shackfish', {
+  platform: process.platform,
+  onMenuCommand: callback => ipcRenderer.on('menu:command', (_event, command) => callback(command)),
   analyze: request => ipcRenderer.invoke('engine:analyze', request),
   stop: () => ipcRenderer.invoke('engine:stop'),
   openPgn: () => ipcRenderer.invoke('pgn:open'),

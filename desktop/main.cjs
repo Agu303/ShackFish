@@ -4,10 +4,12 @@ const { basename, join } = require('node:path')
 const { createHash } = require('node:crypto')
 const { createReadStream } = require('node:fs')
 const { Stockfish } = require('./uci.cjs')
+const { stockfishPath, checkEngineFile } = require('./engine-files.cjs')
 const { Chess } = require('chess.js')
 const { history } = require('./game-history.cjs')
 
-app.setAppUserModelId('local.shackfish.desktop')
+const isMac = process.platform === 'darwin'
+if (process.platform === 'win32') app.setAppUserModelId('local.shackfish.desktop')
 let window
 let engine
 let comparison
@@ -21,14 +23,13 @@ function createWindow() {
     width: 1470, height: 970, minWidth: 940, minHeight: 690,
     title: 'ShackFish',
     backgroundColor: '#171920',
-    autoHideMenuBar: true,
+    autoHideMenuBar: !isMac,
     icon: join(__dirname, '../dist/logo.png'),
     webPreferences: { preload: join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true },
   })
-  Menu.setApplicationMenu(null)
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', event => event.preventDefault())
-  const stockfish = join(resources, 'engine', 'stockfish.exe')
+  const stockfish = stockfishPath(resources)
   builds.set('stockfish', stockfish)
   engine = new Stockfish(stockfish, event => {
     if (window && !window.isDestroyed()) window.webContents.send('engine:event', event)
@@ -37,6 +38,7 @@ function createWindow() {
     engine.dispose()
     comparison?.cancel()
     scouting?.cancel()
+    builds.clear()
     window = null
   })
   window.loadFile(join(__dirname, '../dist/index.html'))
@@ -92,11 +94,11 @@ ipcMain.handle('autopsy:select', async (event, slot) => {
   if (event.sender !== window?.webContents || !['a', 'b'].includes(slot)) return null
   const result = await dialog.showOpenDialog(window, {
     title: 'Choose a trusted, extracted UCI engine', properties: ['openFile'],
-    filters: [{ name: 'Windows engine', extensions: ['exe'] }],
+    filters: process.platform === 'win32' ? [{ name: 'Windows engine', extensions: ['exe'] }] : [],
   })
   if (result.canceled) return null
   const file = result.filePaths[0]
-  if (!/\.exe$/i.test(file)) throw new Error('Choose a Windows .exe engine.')
+  await checkEngineFile(file)
   const hash = createHash('sha256')
   for await (const data of createReadStream(file)) hash.update(data)
   builds.set(slot, file)
@@ -201,5 +203,32 @@ ipcMain.handle('autopsy:export', async (event, report) => {
   return true
 })
 
-app.whenReady().then(createWindow)
-app.on('window-all-closed', () => app.quit())
+function openWindow(command) {
+  if (!window) createWindow()
+  if (window.isMinimized()) window.restore()
+  window.show()
+  if (!command) return
+  const contents = window.webContents
+  const send = () => contents.send('menu:command', command)
+  if (contents.isLoadingMainFrame()) contents.once('did-finish-load', send)
+  else send()
+}
+
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(isMac ? Menu.buildFromTemplate([
+    { role: 'appMenu' },
+    { label: 'File', submenu: [
+      { label: 'New Board', accelerator: 'Cmd+N', click: () => openWindow('new-game') },
+      { label: 'Import PGN…', accelerator: 'Cmd+O', click: () => openWindow('import-game') },
+      { type: 'separator' },
+      { role: 'close' },
+    ] },
+    { role: 'editMenu' },
+    { role: 'windowMenu' },
+  ]) : null)
+  createWindow()
+  app.on('activate', () => openWindow())
+})
+app.on('window-all-closed', () => {
+  if (!isMac) app.quit()
+})
